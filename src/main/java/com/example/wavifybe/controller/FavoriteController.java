@@ -33,7 +33,7 @@ public class FavoriteController {
     @GetMapping("/songs")
     public ApiResponse<Page<FavoriteSongResponse>> getMyFavoriteSongs(
             @RequestParam(defaultValue = "0") @Min(0) int page,
-            @RequestParam(defaultValue = "20") @Min(1) @Max(50) int size) {
+            @RequestParam(defaultValue = "10") @Min(1) @Max(50) int size) {
         var result = favoriteSongService.getMyFavoriteSongs(page, size);
         return ApiResponse.<Page<FavoriteSongResponse>>builder()
                 .code(200)
@@ -86,7 +86,7 @@ public class FavoriteController {
     @GetMapping("/playlists")
     public ApiResponse<Page<FavoritePlaylistResponse>> getMyFavoritePlaylists(
             @RequestParam(defaultValue = "0") @Min(0) int page,
-            @RequestParam(defaultValue = "20") @Min(1) @Max(50) int size) {
+            @RequestParam(defaultValue = "10") @Min(1) @Max(50) int size) {
         var result = favoritePlaylistService.getMyFavoritePlaylists(page, size);
         return ApiResponse.<Page<FavoritePlaylistResponse>>builder()
                 .code(200)
