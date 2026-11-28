@@ -16,7 +16,9 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.context.SecurityContextHolder;
@@ -162,5 +164,46 @@ class PlaylistServiceTest {
 
         assertThat(result.getContent()).containsExactly(summary);
         verify(playlistMapper, never()).toSongResponse(any());
+    }
+
+    @Test
+    void getMyPlaylists_returnsPagedResultsSortedByCreatedAtDesc() {
+        SecurityContextHolder.getContext().setAuthentication(
+                new UsernamePasswordAuthenticationToken(
+                        owner.getEmail(),
+                        "password",
+                        List.of(new SimpleGrantedAuthority("ROLE_USER"))
+                )
+        );
+        PlaylistResponse summary = PlaylistResponse.builder().id(playlist.getId()).name("Mix").build();
+        Pageable expectedPageable = PageRequest.of(0, 20, Sort.by("createdAt").descending());
+
+        when(userRepository.findByEmail(owner.getEmail())).thenReturn(Optional.of(owner));
+        when(playlistRepository.findByOwnerId(owner.getId(), expectedPageable))
+                .thenReturn(new PageImpl<>(List.of(playlist), expectedPageable, 1));
+        when(playlistMapper.toPlaylistResponse(playlist)).thenReturn(summary);
+
+        Page<PlaylistResponse> result = playlistService.getMyPlaylists(0, 20);
+
+        assertThat(result.getContent()).containsExactly(summary);
+        assertThat(result.getSize()).isEqualTo(20);
+        verify(playlistRepository).findByOwnerId(owner.getId(), expectedPageable);
+    }
+
+    @Test
+    void getPublicPlaylistsByOwner_returnsPagedResultsSortedByCreatedAtDesc() {
+        PlaylistResponse summary = PlaylistResponse.builder().id(playlist.getId()).name("Mix").build();
+        Pageable expectedPageable = PageRequest.of(1, 20, Sort.by("createdAt").descending());
+
+        when(userRepository.existsById(owner.getId())).thenReturn(true);
+        when(playlistRepository.findByOwnerIdAndVisibility(owner.getId(), Visibility.PUBLIC, expectedPageable))
+                .thenReturn(new PageImpl<>(List.of(playlist), expectedPageable, 21));
+        when(playlistMapper.toPlaylistResponse(playlist)).thenReturn(summary);
+
+        Page<PlaylistResponse> result = playlistService.getPublicPlaylistsByOwner(owner.getId(), 1, 20);
+
+        assertThat(result.getContent()).containsExactly(summary);
+        assertThat(result.getTotalElements()).isEqualTo(21);
+        verify(playlistRepository).findByOwnerIdAndVisibility(owner.getId(), Visibility.PUBLIC, expectedPageable);
     }
 }

@@ -54,16 +54,16 @@ public class SongService {
     }
 
     @Transactional(readOnly = true)
-    public List<SongResponse> getSongsByUploader() {
+    public Page<SongResponse> getSongsByUploader(int page, int size) {
         var context = SecurityContextHolder.getContext();
         var email = context.getAuthentication().getName();
 
         User uploader = userRepository.findByEmail(email)
                 .orElseThrow(() -> new AppException(ErrorCode.USER_NOT_EXISTED));
 
-        return songRepository.findByUploaderId(uploader.getId()).stream()
-                .map(songMapper::toSongResponse)
-                .toList();
+        Pageable pageable = PageRequest.of(page, size, Sort.by("createdAt").descending());
+        return songRepository.findByUploaderId(uploader.getId(), pageable)
+                .map(songMapper::toSongResponse);
     }
 
     @Transactional(readOnly = true)

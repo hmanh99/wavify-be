@@ -16,7 +16,6 @@ import org.springframework.http.MediaType;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 
-import java.util.List;
 import java.util.UUID;
 
 @RestController
@@ -41,9 +40,12 @@ public class SongController {
     }
 
     @GetMapping("/my-songs")
-    public ApiResponse<List<SongResponse>> getSongsByUploader() {
-        var response = songService.getSongsByUploader();
-        return ApiResponse.<List<SongResponse>>builder()
+    public ApiResponse<Page<SongResponse>> getSongsByUploader(
+            @RequestParam(defaultValue = "0") @Min(0) int page,
+            @RequestParam(defaultValue = "20") @Min(1) @Max(50) int size
+    ) {
+        var response = songService.getSongsByUploader(page, size);
+        return ApiResponse.<Page<SongResponse>>builder()
                 .code(200)
                 .result(response)
                 .message("Get uploader songs success")

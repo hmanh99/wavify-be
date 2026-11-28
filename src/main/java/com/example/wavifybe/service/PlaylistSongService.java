@@ -14,6 +14,10 @@ import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
 import lombok.experimental.FieldDefaults;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
@@ -34,7 +38,7 @@ public class PlaylistSongService {
     PlaylistMapper playlistMapper;
 
     @Transactional(readOnly = true)
-    public List<PlaylistSongResponse> getPlaylistSongs(UUID playlistId) {
+    public Page<PlaylistSongResponse> getPlaylistSongs(UUID playlistId, int page, int size) {
         Playlist playlist = playlistRepository.findById(playlistId)
                 .orElseThrow(() -> new AppException(ErrorCode.PLAYLIST_NOT_EXISTED));
 
@@ -43,10 +47,11 @@ public class PlaylistSongService {
         }
 
         ViewerContext viewer = ViewerContext.fromSecurityContext();
-        return playlistSongRepository.findByIdPlaylistIdOrderByPositionAsc(playlistId).stream()
-                .filter(ps -> viewer.canView(ps.getSong()))
-                .map(playlistMapper::toPlaylistSongResponse)
-                .toList();
+        Pageable pageable = PageRequest.of(page, size, Sort.by("position").ascending());
+        String viewerEmail = viewer.authenticated() ? viewer.email() : null;
+        return playlistSongRepository
+                .findVisibleByPlaylistId(playlistId, viewerEmail, viewer.admin(), pageable)
+                .map(playlistMapper::toPlaylistSongResponse);
     }
 
     @Transactional
