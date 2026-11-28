@@ -29,7 +29,7 @@ public class SongController {
     @GetMapping
     public ApiResponse<Page<SongResponse>> getSongs(
             @RequestParam(defaultValue = "0") @Min(0) int page,
-            @RequestParam(defaultValue = "20") @Min(1) @Max(50)int size
+            @RequestParam(defaultValue = "10") @Min(1) @Max(50)int size
     ) {
         var response = songService.getSongs(page, size);
         return ApiResponse.<Page<SongResponse>>builder()
@@ -42,7 +42,7 @@ public class SongController {
     @GetMapping("/my-songs")
     public ApiResponse<Page<SongResponse>> getSongsByUploader(
             @RequestParam(defaultValue = "0") @Min(0) int page,
-            @RequestParam(defaultValue = "20") @Min(1) @Max(50) int size
+            @RequestParam(defaultValue = "10") @Min(1) @Max(50) int size
     ) {
         var response = songService.getSongsByUploader(page, size);
         return ApiResponse.<Page<SongResponse>>builder()

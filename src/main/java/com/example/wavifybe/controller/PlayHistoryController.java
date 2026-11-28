@@ -39,7 +39,7 @@ public class PlayHistoryController {
     @GetMapping
     public ApiResponse<Page<PlayHistoryResponse>> getPlayHistoryList(
             @RequestParam(defaultValue = "0") @Min(0) int page,
-            @RequestParam(defaultValue = "20") @Min(1) @Max(50) int size) {
+            @RequestParam(defaultValue = "10") @Min(1) @Max(50) int size) {
         var result = playHistoryService.getPlayHistoryList(page, size);
         return ApiResponse.<Page<PlayHistoryResponse>>builder()
                 .code(200)

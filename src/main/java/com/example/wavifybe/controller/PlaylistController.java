@@ -47,7 +47,7 @@ public class PlaylistController {
     @GetMapping("/my-playlists")
     public ApiResponse<Page<PlaylistResponse>> getMyPlaylists(
             @RequestParam(defaultValue = "0") @Min(0) int page,
-            @RequestParam(defaultValue = "20") @Min(1) @Max(50) int size) {
+            @RequestParam(defaultValue = "10") @Min(1) @Max(50) int size) {
         var result = playlistService.getMyPlaylists(page, size);
         return ApiResponse.<Page<PlaylistResponse>>builder()
                 .code(200)
@@ -70,7 +70,7 @@ public class PlaylistController {
     public ApiResponse<Page<PlaylistResponse>> searchPublicPlaylists(
             @RequestParam(required = false) String keyword,
             @RequestParam(defaultValue = "0") @Min(0) int page,
-            @RequestParam(defaultValue = "20") @Min(1) @Max(50)int size) {
+            @RequestParam(defaultValue = "10") @Min(1) @Max(50)int size) {
         var result = playlistService.searchPublicPlaylists(keyword, page, size);
         return ApiResponse.<Page<PlaylistResponse>>builder()
                 .code(200)
@@ -83,7 +83,7 @@ public class PlaylistController {
     public ApiResponse<Page<PlaylistResponse>> getPublicPlaylistsByOwner(
             @PathVariable UUID ownerId,
             @RequestParam(defaultValue = "0") @Min(0) int page,
-            @RequestParam(defaultValue = "20") @Min(1) @Max(50) int size) {
+            @RequestParam(defaultValue = "10") @Min(1) @Max(50) int size) {
         var result = playlistService.getPublicPlaylistsByOwner(ownerId, page, size);
         return ApiResponse.<Page<PlaylistResponse>>builder()
                 .code(200)
@@ -118,7 +118,7 @@ public class PlaylistController {
     public ApiResponse<Page<PlaylistSongResponse>> getPlaylistSongs(
             @PathVariable UUID playlistId,
             @RequestParam(defaultValue = "0") @Min(0) int page,
-            @RequestParam(defaultValue = "20") @Min(1) @Max(50) int size){
+            @RequestParam(defaultValue = "10") @Min(1) @Max(50) int size){
         var result = playlistSongService.getPlaylistSongs(playlistId, page, size);
         return ApiResponse.<Page<PlaylistSongResponse>>builder()
                 .code(200)
