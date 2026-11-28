@@ -74,26 +74,26 @@ public class PlaylistService {
     }
 
     @Transactional(readOnly = true)
-    public List<PlaylistResponse> getMyPlaylists() {
+    public Page<PlaylistResponse> getMyPlaylists(int page, int size) {
         String email = SecurityContextHolder.getContext().getAuthentication().getName();
         User owner = userRepository.findByEmail(email).orElseThrow(() -> new AppException(ErrorCode.USER_NOT_EXISTED));
 
+        Pageable pageable = PageRequest.of(page, size, Sort.by("createdAt").descending());
         return playlistRepository
-                .findByOwnerIdOrderByCreatedAtDesc(owner.getId())
-                .stream().map(playlistMapper::toPlaylistResponse)
-                .toList();
+                .findByOwnerId(owner.getId(), pageable)
+                .map(playlistMapper::toPlaylistResponse);
     }
 
     @Transactional(readOnly = true)
-    public List<PlaylistResponse> getPublicPlaylistsByOwner(UUID ownerId) {
+    public Page<PlaylistResponse> getPublicPlaylistsByOwner(UUID ownerId, int page, int size) {
         if (!userRepository.existsById(ownerId)) {
             throw new AppException(ErrorCode.USER_NOT_EXISTED);
         }
 
+        Pageable pageable = PageRequest.of(page, size, Sort.by("createdAt").descending());
         return playlistRepository
-                .findByOwnerIdAndVisibilityOrderByCreatedAtDesc(ownerId, Visibility.PUBLIC)
-                .stream().map(playlistMapper::toPlaylistResponse)
-                .toList();
+                .findByOwnerIdAndVisibility(ownerId, Visibility.PUBLIC, pageable)
+                .map(playlistMapper::toPlaylistResponse);
     }
 
     @Transactional(readOnly = true)

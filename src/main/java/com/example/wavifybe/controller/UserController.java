@@ -5,13 +5,15 @@ import com.example.wavifybe.dto.response.ApiResponse;
 import com.example.wavifybe.dto.response.UserResponse;
 import com.example.wavifybe.service.UserService;
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.Max;
+import jakarta.validation.constraints.Min;
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
 import lombok.experimental.FieldDefaults;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.data.domain.Page;
 import org.springframework.web.bind.annotation.*;
 
-import java.util.List;
 import java.util.UUID;
 
 @RestController
@@ -41,9 +43,11 @@ public class UserController {
                 .build();
     }
     @GetMapping
-    public ApiResponse<List<UserResponse>> getUsers() {
-        var response = userService.getUsers();
-        return ApiResponse.<List<UserResponse>>builder()
+    public ApiResponse<Page<UserResponse>> getUsers(
+            @RequestParam(defaultValue = "0") @Min(0) int page,
+            @RequestParam(defaultValue = "20") @Min(1) @Max(50) int size) {
+        var response = userService.getUsers(page, size);
+        return ApiResponse.<Page<UserResponse>>builder()
                 .code(200)
                 .result(response)
                 .message("Get users successful")

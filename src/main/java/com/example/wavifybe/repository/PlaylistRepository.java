@@ -9,16 +9,15 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
-import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
 public interface PlaylistRepository extends JpaRepository<Playlist, UUID> {
     @EntityGraph(attributePaths = {"owner"})
-    List<Playlist> findByOwnerIdOrderByCreatedAtDesc(UUID ownerId);
+    Page<Playlist> findByOwnerId(UUID ownerId, Pageable pageable);
 
     @EntityGraph(attributePaths = {"owner"})
-    List<Playlist> findByOwnerIdAndVisibilityOrderByCreatedAtDesc(UUID ownerId, Visibility visibility);
+    Page<Playlist> findByOwnerIdAndVisibility(UUID ownerId, Visibility visibility, Pageable pageable);
 
     Optional<Playlist> findByIdAndOwnerId(UUID id, UUID ownerId);
 
