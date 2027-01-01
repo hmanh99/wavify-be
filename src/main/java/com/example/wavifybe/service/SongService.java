@@ -48,9 +48,16 @@ public class SongService {
 
     @Transactional(readOnly = true)
     public Page<SongResponse> getSongs(int page, int size) {
+        return getSongs(page, size, null);
+    }
+
+    @Transactional(readOnly = true)
+    public Page<SongResponse> getSongs(int page, int size, String genre) {
         Pageable pageable = PageRequest.of(page, size, Sort.by("createdAt").descending());
-        return songRepository.findByVisibilityAndStatus(Visibility.PUBLIC, Status.READY, pageable)
-                .map(songMapper::toSongResponse);
+        Page<Song> songs = (genre != null && !genre.isBlank())
+                ? songRepository.findByVisibilityAndStatusAndGenreIgnoreCase(Visibility.PUBLIC, Status.READY, genre.trim(), pageable)
+                : songRepository.findByVisibilityAndStatus(Visibility.PUBLIC, Status.READY, pageable);
+        return songs.map(songMapper::toSongResponse);
     }
 
     @Transactional(readOnly = true)

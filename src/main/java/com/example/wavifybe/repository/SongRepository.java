@@ -19,6 +19,8 @@ public interface SongRepository extends JpaRepository<Song, UUID> {
 
     Page<Song> findByVisibilityAndStatus(Visibility visibility, Status status, Pageable pageable);
 
+    Page<Song> findByVisibilityAndStatusAndGenreIgnoreCase(Visibility visibility, Status status, String genre, Pageable pageable);
+
     /// Fetch Songs + uploaders
     @EntityGraph(attributePaths = { "uploader" })
     List<Song> findByIdIn(Collection<UUID> ids);
@@ -28,7 +30,8 @@ public interface SongRepository extends JpaRepository<Song, UUID> {
             SELECT s FROM Song s
             WHERE s.visibility = 'PUBLIC' AND s.status = 'READY'
               AND (LOWER(s.title) LIKE LOWER(CONCAT('%', :keyword, '%'))
-                OR LOWER(s.artist) LIKE LOWER(CONCAT('%', :keyword, '%')))
+                OR LOWER(s.artist) LIKE LOWER(CONCAT('%', :keyword, '%'))
+                OR LOWER(s.genre) LIKE LOWER(CONCAT('%', :keyword, '%')))
             """)
     Page<Song> search(@Param("keyword") String keyword, Pageable pageable);
 }
