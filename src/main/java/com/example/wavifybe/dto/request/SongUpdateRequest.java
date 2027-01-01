@@ -16,5 +16,6 @@ public class SongUpdateRequest {
     String title;
     String artist;
     String album;
+    String genre;
     Visibility visibility;
 }

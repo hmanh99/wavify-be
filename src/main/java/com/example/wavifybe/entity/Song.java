@@ -29,6 +29,9 @@ public class Song {
     @Column(name = "album")
     String album;
 
+    @Column(name = "genre")
+    String genre;
+
     @Column(name = "duration_sec")
     int durationSec;
 

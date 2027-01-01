@@ -18,6 +18,7 @@ public class SongResponse {
     String title;
     String artist;
     String album;
+    String genre;
     Integer durationSec;
     String fileUrl;
     String coverUrl;

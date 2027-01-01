@@ -28,9 +28,10 @@ public class SongController {
     @GetMapping
     public ApiResponse<Page<SongResponse>> getSongs(
             @RequestParam(defaultValue = "0") int page,
-            @RequestParam(defaultValue = "20") int size
+            @RequestParam(defaultValue = "20") int size,
+            @RequestParam(required = false) String genre
     ) {
-        var response = songService.getSongs(page, size);
+        var response = songService.getSongs(page, size, genre);
         return ApiResponse.<Page<SongResponse>>builder()
                 .code(200)
                 .result(response)
