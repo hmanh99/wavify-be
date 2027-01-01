@@ -14,7 +14,10 @@ import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
 import lombok.experimental.FieldDefaults;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.security.authentication.AnonymousAuthenticationToken;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
@@ -35,7 +38,7 @@ public class PlaylistSongService {
     PlaylistMapper playlistMapper;
 
     @Transactional(readOnly = true)
-    public List<PlaylistSongResponse> getPlaylistSongs(UUID playlistId) {
+    public Page<PlaylistSongResponse> getPlaylistSongs(UUID playlistId, int page, int size) {
         Playlist playlist = playlistRepository.findById(playlistId)
                 .orElseThrow(() -> new AppException(ErrorCode.PLAYLIST_NOT_EXISTED));
 
@@ -43,10 +46,12 @@ public class PlaylistSongService {
             validatePlaylistPermission(playlist);
         }
 
-        return playlistSongRepository.findByIdPlaylistIdOrderByPositionAsc(playlistId).stream()
-                .filter(ps -> canViewSong(ps.getSong()))
-                .map(playlistMapper::toPlaylistSongResponse)
-                .toList();
+        ViewerContext viewer = ViewerContext.fromSecurityContext();
+        Pageable pageable = PageRequest.of(page, size, Sort.by("position").ascending());
+        String viewerEmail = viewer.authenticated() ? viewer.email() : null;
+        return playlistSongRepository
+                .findVisibleByPlaylistId(playlistId, viewerEmail, viewer.admin(), pageable)
+                .map(playlistMapper::toPlaylistSongResponse);
     }
 
     @Transactional
@@ -176,25 +181,6 @@ public class PlaylistSongService {
         if (!isAdmin && !song.getUploader().getEmail().equals(email)) {
             throw new AppException(ErrorCode.UNAUTHORIZED);
         }
-    }
-
-    private boolean canViewSong(Song song) {
-        if (song.getVisibility() == Visibility.PUBLIC) {
-            return true;
-        }
-
-        Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
-        if (authentication == null
-                || !authentication.isAuthenticated()
-                || authentication instanceof AnonymousAuthenticationToken) {
-            return false;
-        }
-
-        String email = authentication.getName();
-        boolean isAdmin = authentication.getAuthorities().stream()
-                .anyMatch(a -> a.getAuthority().equals("ROLE_ADMIN"));
-
-        return isAdmin || song.getUploader().getEmail().equals(email);
     }
 }
 

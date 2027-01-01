@@ -11,6 +11,7 @@ import com.example.wavifybe.entity.Visibility;
 import com.example.wavifybe.exception.AppException;
 import com.example.wavifybe.exception.ErrorCode;
 import com.example.wavifybe.mapper.PlaylistMapper;
+import com.example.wavifybe.repository.FavoritePlaylistRepository;
 import com.example.wavifybe.repository.PlaylistRepository;
 import com.example.wavifybe.repository.UserRepository;
 import lombok.AccessLevel;
@@ -21,7 +22,6 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
-import org.springframework.security.authentication.AnonymousAuthenticationToken;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
@@ -37,6 +37,7 @@ import java.util.UUID;
 public class PlaylistService {
     PlaylistRepository playlistRepository;
     UserRepository userRepository;
+    FavoritePlaylistRepository favoritePlaylistRepository;
     PlaylistMapper playlistMapper;
 
     @Transactional
@@ -62,8 +63,9 @@ public class PlaylistService {
         }
 
         PlaylistResponse response = playlistMapper.toPlaylistResponse(playlist);
+        ViewerContext viewer = ViewerContext.fromSecurityContext();
         List<SongResponse> visibleSongs = playlist.getSongs().stream()
-                .filter(ps -> canViewSong(ps.getSong()))
+                .filter(ps -> viewer.canView(ps.getSong()))
                 .map(playlistMapper::toSongResponse)
                 .toList();
         response.setSongs(visibleSongs);
@@ -72,26 +74,26 @@ public class PlaylistService {
     }
 
     @Transactional(readOnly = true)
-    public List<PlaylistResponse> getMyPlaylists() {
+    public Page<PlaylistResponse> getMyPlaylists(int page, int size) {
         String email = SecurityContextHolder.getContext().getAuthentication().getName();
         User owner = userRepository.findByEmail(email).orElseThrow(() -> new AppException(ErrorCode.USER_NOT_EXISTED));
 
+        Pageable pageable = PageRequest.of(page, size, Sort.by("createdAt").descending());
         return playlistRepository
-                .findByOwnerIdOrderByCreatedAtDesc(owner.getId())
-                .stream().map(playlistMapper::toPlaylistResponse)
-                .toList();
+                .findByOwnerId(owner.getId(), pageable)
+                .map(playlistMapper::toPlaylistResponse);
     }
 
     @Transactional(readOnly = true)
-    public List<PlaylistResponse> getPublicPlaylistsByOwner(UUID ownerId) {
+    public Page<PlaylistResponse> getPublicPlaylistsByOwner(UUID ownerId, int page, int size) {
         if (!userRepository.existsById(ownerId)) {
             throw new AppException(ErrorCode.USER_NOT_EXISTED);
         }
 
+        Pageable pageable = PageRequest.of(page, size, Sort.by("createdAt").descending());
         return playlistRepository
-                .findByOwnerIdAndVisibilityOrderByCreatedAtDesc(ownerId, Visibility.PUBLIC)
-                .stream().map(playlistMapper::toPlaylistResponse)
-                .toList();
+                .findByOwnerIdAndVisibility(ownerId, Visibility.PUBLIC, pageable)
+                .map(playlistMapper::toPlaylistResponse);
     }
 
     @Transactional(readOnly = true)
@@ -124,6 +126,7 @@ public class PlaylistService {
 
         validatePermission(playlist);
 
+        favoritePlaylistRepository.deleteAllByIdPlaylistId(playlistId);
         playlistRepository.delete(playlist);
     }
 
@@ -140,25 +143,6 @@ public class PlaylistService {
         if (!isAdmin && !playlist.getOwner().getEmail().equals(email)) {
             throw new AppException(ErrorCode.UNAUTHORIZED);
         }
-    }
-
-    private boolean canViewSong(Song song) {
-        if (song.getVisibility() == Visibility.PUBLIC) {
-            return true;
-        }
-
-        Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
-        if (authentication == null
-                || !authentication.isAuthenticated()
-                || authentication instanceof AnonymousAuthenticationToken) {
-            return false;
-        }
-
-        String email = authentication.getName();
-        boolean isAdmin = authentication.getAuthorities()
-                .stream().anyMatch(a -> a.getAuthority().equals("ROLE_ADMIN"));
-
-        return isAdmin || song.getUploader().getEmail().equals(email);
     }
 }
 

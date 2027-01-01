@@ -2,6 +2,8 @@ package com.example.wavifybe.repository;
 
 import com.example.wavifybe.entity.PlaylistSong;
 import com.example.wavifybe.entity.PlaylistSongId;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Modifying;
@@ -18,11 +20,29 @@ public interface PlaylistSongRepository extends JpaRepository<PlaylistSong, Play
     @EntityGraph(attributePaths = {"song", "song.uploader"})
     List<PlaylistSong> findByIdPlaylistIdOrderByPositionAsc(UUID playlistId);
 
+    @EntityGraph(attributePaths = {"song", "song.uploader"})
+    @Query("""
+            SELECT ps FROM PlaylistSong ps
+            JOIN ps.song s
+            WHERE ps.id.playlistId = :playlistId
+              AND (
+                  s.visibility = com.example.wavifybe.entity.Visibility.PUBLIC
+                  OR (:viewerEmail IS NOT NULL AND s.uploader.email = :viewerEmail)
+                  OR :isAdmin = true
+              )
+            """)
+    Page<PlaylistSong> findVisibleByPlaylistId(
+            @Param("playlistId") UUID playlistId,
+            @Param("viewerEmail") String viewerEmail,
+            @Param("isAdmin") boolean isAdmin,
+            Pageable pageable
+    );
+
     Optional<PlaylistSong> findByIdPlaylistIdAndIdSongId(UUID playlistId, UUID songId);
 
     /// find existed songs in playlist
     @Query("""
-            SELECT ps.id.songId FROM PlaylistSong ps 
+            SELECT ps.id.songId FROM PlaylistSong ps
             WHERE ps.id.playlistId = :playlistId AND ps.id.songId IN :songIds
             """)
     Set<UUID> findSongIdsByPlaylistIdAndSongIdIn(
@@ -32,7 +52,7 @@ public interface PlaylistSongRepository extends JpaRepository<PlaylistSong, Play
 
     // find max position in playlist for add song
     @Query("""
-            SELECT COALESCE(MAX(ps.position), 0) FROM PlaylistSong ps 
+            SELECT COALESCE(MAX(ps.position), 0) FROM PlaylistSong ps
             WHERE ps.id.playlistId = :playlistId
             """)
     int findMaxPosition(@Param("playlistId") UUID playlistId);
@@ -40,7 +60,7 @@ public interface PlaylistSongRepository extends JpaRepository<PlaylistSong, Play
     // delete playlist_song
     @Modifying(clearAutomatically = true, flushAutomatically = true)
     @Query("""
-            DELETE FROM PlaylistSong ps 
+            DELETE FROM PlaylistSong ps
             WHERE ps.id.playlistId = :playlistId AND ps.id.songId = :songId
             """)
     void deleteByIdPlaylistIdAndIdSongId(@Param("playlistId") UUID playlistId, @Param("songId") UUID songId);

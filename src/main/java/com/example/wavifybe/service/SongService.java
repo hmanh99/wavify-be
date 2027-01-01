@@ -12,6 +12,7 @@ import com.example.wavifybe.entity.Visibility;
 import com.example.wavifybe.exception.AppException;
 import com.example.wavifybe.exception.ErrorCode;
 import com.example.wavifybe.mapper.SongMapper;
+import com.example.wavifybe.repository.FavoriteSongRepository;
 import com.example.wavifybe.repository.SongRepository;
 import com.example.wavifybe.repository.UserRepository;
 import lombok.AccessLevel;
@@ -42,6 +43,7 @@ public class SongService {
     SongMapper songMapper;
     SongRepository songRepository;
     UserRepository userRepository;
+    FavoriteSongRepository favoriteSongRepository;
     Cloudinary cloudinary;
 
     @Transactional(readOnly = true)
@@ -59,16 +61,16 @@ public class SongService {
     }
 
     @Transactional(readOnly = true)
-    public List<SongResponse> getSongsByUploader() {
+    public Page<SongResponse> getSongsByUploader(int page, int size) {
         var context = SecurityContextHolder.getContext();
         var email = context.getAuthentication().getName();
 
         User uploader = userRepository.findByEmail(email)
                 .orElseThrow(() -> new AppException(ErrorCode.USER_NOT_EXISTED));
 
-        return songRepository.findByUploaderId(uploader.getId()).stream()
-                .map(songMapper::toSongResponse)
-                .toList();
+        Pageable pageable = PageRequest.of(page, size, Sort.by("createdAt").descending());
+        return songRepository.findByUploaderId(uploader.getId(), pageable)
+                .map(songMapper::toSongResponse);
     }
 
     @Transactional(readOnly = true)
@@ -196,6 +198,7 @@ public class SongService {
         deleteFromCloudinary(song.getFileUrl(), "video");
         deleteFromCloudinary(song.getCoverUrl(), "image");
 
+        favoriteSongRepository.deleteAllByIdSongId(songId);
         songRepository.delete(song);
     }
 

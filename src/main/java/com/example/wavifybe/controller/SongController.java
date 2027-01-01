@@ -5,6 +5,8 @@ import com.example.wavifybe.dto.request.SongUpdateRequest;
 import com.example.wavifybe.dto.response.ApiResponse;
 import com.example.wavifybe.dto.response.SongResponse;
 import com.example.wavifybe.service.SongService;
+import jakarta.validation.constraints.Max;
+import jakarta.validation.constraints.Min;
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
 import lombok.experimental.FieldDefaults;
@@ -14,7 +16,6 @@ import org.springframework.http.MediaType;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 
-import java.util.List;
 import java.util.UUID;
 
 @RestController
@@ -27,9 +28,9 @@ public class SongController {
 
     @GetMapping
     public ApiResponse<Page<SongResponse>> getSongs(
-            @RequestParam(defaultValue = "0") int page,
-            @RequestParam(defaultValue = "20") int size,
             @RequestParam(required = false) String genre
+            @RequestParam(defaultValue = "0") @Min(0) int page,
+            @RequestParam(defaultValue = "10") @Min(1) @Max(50)int size
     ) {
         var response = songService.getSongs(page, size, genre);
         return ApiResponse.<Page<SongResponse>>builder()
@@ -40,9 +41,12 @@ public class SongController {
     }
 
     @GetMapping("/my-songs")
-    public ApiResponse<List<SongResponse>> getSongsByUploader() {
-        var response = songService.getSongsByUploader();
-        return ApiResponse.<List<SongResponse>>builder()
+    public ApiResponse<Page<SongResponse>> getSongsByUploader(
+            @RequestParam(defaultValue = "0") @Min(0) int page,
+            @RequestParam(defaultValue = "10") @Min(1) @Max(50) int size
+    ) {
+        var response = songService.getSongsByUploader(page, size);
+        return ApiResponse.<Page<SongResponse>>builder()
                 .code(200)
                 .result(response)
                 .message("Get uploader songs success")

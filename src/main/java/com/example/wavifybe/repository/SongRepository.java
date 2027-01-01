@@ -15,7 +15,7 @@ import java.util.List;
 import java.util.UUID;
 
 public interface SongRepository extends JpaRepository<Song, UUID> {
-    List<Song> findByUploaderId(UUID uploaderId);
+    Page<Song> findByUploaderId(UUID uploaderId, Pageable pageable);
 
     Page<Song> findByVisibilityAndStatus(Visibility visibility, Status status, Pageable pageable);
 
