@@ -28,7 +28,7 @@ public class SongController {
 
     @GetMapping
     public ApiResponse<Page<SongResponse>> getSongs(
-            @RequestParam(required = false) String genre
+            @RequestParam(required = false) String genre,
             @RequestParam(defaultValue = "0") @Min(0) int page,
             @RequestParam(defaultValue = "10") @Min(1) @Max(50)int size
     ) {
